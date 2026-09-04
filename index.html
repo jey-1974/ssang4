@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>짝 맞추기 문제판 3 · 흩어진 글자</title>
+<style>
+  :root{
+    --ink:#0f2724; --paper:#fdfaf3; --orange:#ff8a3d; --lime:#c8e65a;
+    --teal:#2fbfa4; --coral:#ff6b6b; --pink:#ff8fab; --green:#7bd389;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;
+    background:radial-gradient(120% 90% at 50% 0%,#1d4a42 0%,var(--ink) 55%,#06100f 100%);
+    background-attachment:fixed;
+    color:var(--paper);
+    font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  #app{max-width:64rem;margin:0 auto;padding:24px 16px 64px}
+  @media(min-width:640px){#app{padding:40px 32px 80px}}
+
+  h1{font-size:clamp(2.1rem,7vw,3.6rem);font-weight:900;letter-spacing:-.03em;line-height:1.1}
+  h2{font-size:clamp(1.6rem,5vw,2.3rem);font-weight:900;letter-spacing:-.02em}
+  h3{font-size:1.25rem;font-weight:900}
+  p{line-height:1.6}
+  .dim{opacity:.72}.small{font-size:.875rem}
+  .mt1{margin-top:8px}.mt2{margin-top:16px}.mt3{margin-top:24px}.mt4{margin-top:32px}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  .between{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+
+  button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .btn{border-radius:16px;font-weight:800;padding:10px 20px;transition:transform .1s;
+       background:var(--orange);color:var(--ink);border:2px solid var(--orange)}
+  .btn:active{transform:translateY(2px)}
+  .btn.ghost{background:transparent;color:var(--paper);border-color:rgba(253,250,243,.35)}
+  .btn.lime{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+  .btn.sm{padding:6px 14px;font-size:.875rem;border-radius:12px}
+  .btn.lg{padding:16px 28px;font-size:1.1rem;border-radius:20px}
+  .link{font-size:.875rem;font-weight:800;opacity:.7}
+
+  .panel{background:rgba(253,250,243,.06);border-radius:24px;padding:20px}
+  @media(min-width:640px){.panel{padding:28px}}
+  label.field{display:block;font-size:.875rem;font-weight:800;opacity:.7;margin-bottom:8px}
+  input[type=text],textarea{
+    width:100%;border-radius:12px;padding:12px 16px;border:none;outline:none;
+    background:var(--paper);color:var(--ink);font:inherit;font-weight:600;
+  }
+  input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+
+  .home-card{border-radius:26px;padding:24px;text-align:left;color:var(--ink);width:100%}
+  .home-card .t{font-size:1.5rem;font-weight:900}
+  .home-card .s{font-size:.875rem;font-weight:700;opacity:.72;margin-top:4px}
+  .home-grid{display:grid;gap:16px;margin-top:40px}
+  @media(min-width:640px){.home-grid{grid-template-columns:1fr 1fr}}
+
+  .srow{display:grid;gap:8px;grid-template-columns:1fr;margin-bottom:10px;
+        background:rgba(253,250,243,.05);border-radius:16px;padding:12px}
+  @media(min-width:640px){.srow{grid-template-columns:2rem 1fr 11rem 9rem 4rem;align-items:center;background:none;padding:0}}
+  .snum,.slen{display:none;align-items:center;justify-content:center;border-radius:12px;
+        background:rgba(253,250,243,.1);font-weight:900;font-size:.8rem;height:44px}
+  @media(min-width:640px){.snum,.slen{display:flex}}
+
+  .board{display:grid;gap:8px;margin-top:20px;grid-template-columns:repeat(var(--c-sm),minmax(0,1fr))}
+  @media(min-width:640px){.board{gap:12px;grid-template-columns:repeat(var(--c),minmax(0,1fr))}}
+  .card{aspect-ratio:1/1;perspective:900px;width:100%}
+  .card .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;
+               transition:transform .5s cubic-bezier(.4,.2,.2,1)}
+  .card.up .inner{transform:rotateY(180deg)}
+  .card .face{position:absolute;inset:0;border-radius:16px;display:flex;align-items:center;
+              justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .card .back{color:rgba(15,39,36,.45);font-weight:900;font-size:1.4rem;
+              box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+  .card .front{transform:rotateY(180deg);background:var(--paper);color:var(--ink);
+               border:3px solid transparent;padding:4px;text-align:center}
+  .card.letter .front{background:var(--orange);border-color:#ffd9bd;animation:pop .45s ease}
+  .card.blank .front{opacity:.35}
+  .card .front .ch{font-size:clamp(1.4rem,5.5vw,2.6rem);font-weight:900}
+  @keyframes pop{0%{transform:rotateY(180deg) scale(.7)}60%{transform:rotateY(180deg) scale(1.12)}100%{transform:rotateY(180deg) scale(1)}}
+  .sym-emoji{font-size:clamp(1.6rem,6vw,3rem)}
+  .sym-text{font-size:clamp(.75rem,2.6vw,1.3rem);font-weight:900;word-break:keep-all}
+
+  .tray{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:2.6rem}
+  .chip{min-width:clamp(1.9rem,7vw,2.6rem);height:clamp(2.2rem,8vw,2.9rem);border-radius:10px;
+        display:flex;align-items:center;justify-content:center;font-size:clamp(1.1rem,4vw,1.6rem);
+        font-weight:900;background:var(--lime);color:var(--ink);padding:0 6px}
+  .tray .empty{font-size:.875rem;opacity:.5;align-self:center}
+
+  .answer-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .answer-row input{flex:1 1 12rem;font-size:1.1rem;font-weight:800}
+  .shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .msg{margin-top:8px;font-weight:800;font-size:.9rem}
+
+  .teamchip{border-radius:16px;padding:8px 16px;font-weight:900;background:rgba(253,250,243,.08)}
+  .teamchip.on{background:var(--orange);color:var(--ink)}
+
+  .banner{border-radius:26px;padding:24px;text-align:center;background:var(--lime);color:var(--ink);margin-top:28px}
+  @media(prefers-reduced-motion:reduce){.card .inner{transition:none}.card.letter .front{animation:none}.shake{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ---------------- 문양 세트 ---------------- */
+var SETS=[
+ {id:"sky",name:"해·달·별",kind:"emoji",items:["☀️","🌙","⭐","☁️","🌈","❄️","🔥","💧","🌊","⚡","🌸","🍀","🌵","🌻","🍁","🌟","🌪️","🌷"]},
+ {id:"animal",name:"동물",kind:"emoji",items:["🐶","🐱","🐘","🦁","🐯","🐰","🐻","🐼","🐨","🐵","🦊","🐷","🐮","🐔","🦄","🐸","🐢","🦋"]},
+ {id:"fruit",name:"과일",kind:"emoji",items:["🍎","🍌","🍇","🍓","🍉","🍑","🍒","🥝","🍍","🥭","🍊","🍐","🥥","🍋","🫐","🍈","🥑","🌰"]},
+ {id:"food",name:"먹을거리",kind:"emoji",items:["🍕","🍔","🍟","🌭","🍿","🍞","🧀","🍜","🍣","🍦","🍩","🍪","🎂","🍫","🍭","🥨","🥞","🍙"]},
+ {id:"vehicle",name:"탈것",kind:"emoji",items:["🚗","🚕","🚌","🚑","🚒","🚜","🚲","🛴","✈️","🚁","🚀","🚂","🚢","⛵","🛵","🚓","🛺","🚠"]},
+ {id:"sport",name:"운동",kind:"emoji",items:["⚽","🏀","🏈","⚾","🎾","🏐","🏓","🏸","🥊","🏹","⛳","🛹","🥋","🎿","🏄","🤸","🚴","🤿"]},
+ {id:"color",name:"색깔 도형",kind:"emoji",items:["🔴","🟠","🟡","🟢","🔵","🟣","🟤","⚫","⚪","🟥","🟧","🟨","🟩","🟦","🟪","🔶","🔷","🔺"]},
+ {id:"word",name:"낱말(한글)",kind:"text",items:["개","고양이","코끼리","사자","호랑이","토끼","여우","원숭이","기린","하마","다람쥐","펭귄","고래","독수리","거북이","낙타","돌고래","부엉이"]},
+ {id:"alpha",name:"알파벳",kind:"text",items:["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R"]},
+ {id:"number",name:"숫자",kind:"text",items:["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18"]}
+];
+var SIZES=[{p:6,label:"12칸 (6쌍)"},{p:10,label:"20칸 (10쌍)"},{p:12,label:"24칸 (12쌍)"},{p:15,label:"30칸 (15쌍)"},{p:18,label:"36칸 (18쌍)"}];
+var HUES=["#ff6b6b","#ff8a3d","#ffc93c","#2fbfa4","#5aa9e6","#9b7bff","#ff8fab","#c8e65a"];
+
+/* ---------------- 도구 ---------------- */
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function chars(s){return Array.from(String(s))}
+function letters(s){return chars(s).filter(function(c){return c.trim()!==""}).length}
+function norm(s){return String(s).replace(/\s/g,"").replace(/[.,!?~·'"’”]/g,"").toLowerCase()}
+function enc(o){var b=new TextEncoder().encode(JSON.stringify(o)),s="";b.forEach(function(c){s+=String.fromCharCode(c)});
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function dec(t){var s=t.trim().replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";
+  var bin=atob(s),arr=Uint8Array.from(bin,function(c){return c.charCodeAt(0)});
+  return JSON.parse(new TextDecoder().decode(arr))}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+var app=document.getElementById("app");
+
+/* ---------------- 첫 화면 ---------------- */
+function home(){
+  app.innerHTML=
+   '<div style="min-height:75vh;display:flex;flex-direction:column;justify-content:center">'+
+   '<div class="row" style="font-size:clamp(1.4rem,5vw,2rem)">'+
+     ["장","은","가","별","행"," 큰"].map(function(c,i){
+       return '<span style="background:'+(i%2?"rgba(253,250,243,.12)":"var(--orange)")+';color:'+(i%2?"var(--paper)":"var(--ink)")+
+       ';border-radius:12px;padding:4px 14px;font-weight:900;transform:rotate('+((i%3)-1)*4+'deg)">'+c.trim()+'</span>'}).join("")+
+   '</div>'+
+   '<h1 style="margin-top:18px">흩어진 글자 짝 맞추기</h1>'+
+   '<p class="dim mt2" style="max-width:34rem;font-size:1.05rem">짝을 맞히면 그 자리에 문제의 글자가 한 자씩 나타납니다. 순서 없이 판 곳곳에 흩어지기 때문에, 글자를 모아 문제를 읽어 내고 정답을 직접 입력해야 끝납니다.</p>'+
+   '<div class="home-grid">'+
+   '<button class="home-card" id="go-t" style="background:var(--orange)"><div class="t">문제판 만들기</div><div class="s">선생님용 · 문제와 정답을 넣고 링크를 받습니다</div></button>'+
+   '<div class="home-card" style="background:var(--lime)"><div class="t">학생은 링크만 열면 됩니다</div><div class="s">받은 주소를 열면 게임 화면이 바로 시작됩니다</div></div>'+
+   '</div></div>';
+  document.getElementById("go-t").onclick=teacher;
+}
+
+/* ---------------- 선생님 화면 ---------------- */
+var T={pairs:15,setId:"sky",teams:1,tray:1,rows:3};
+function teacher(){
+  var setBtns=SETS.map(function(s){
+    return '<button class="btn sm ghost set-b" data-id="'+s.id+'">'+(s.kind==="emoji"?s.items[0]+" ":"")+esc(s.name)+'</button>';
+  }).join("")+'<button class="btn sm ghost set-b" data-id="custom">직접 입력</button>';
+
+  app.innerHTML=
+   '<button class="link" id="back">← 처음으로</button>'+
+   '<h2 class="mt3">흩어진 글자 문제판 만들기</h2>'+
+   '<div class="panel mt3">'+
+     '<label class="field">판 이름</label>'+
+     '<input type="text" id="title" placeholder="예) 과학 4단원 복습">'+
+     '<label class="field mt3">칸 수</label>'+
+     '<div class="row" id="size-row">'+SIZES.map(function(s){
+       return '<button class="btn sm ghost size-b" data-p="'+s.p+'">'+s.label+'</button>'}).join("")+'</div>'+
+     '<label class="field mt3">카드에 넣을 문양</label>'+
+     '<div class="row" id="set-row">'+setBtns+'</div>'+
+     '<div id="preview" class="mt2" style="font-size:1.5rem"></div>'+
+     '<textarea id="custom" rows="3" class="mt2" style="display:none" placeholder="쉼표나 줄바꿈으로 구분해 주세요."></textarea>'+
+     '<div id="custom-msg" class="small mt1"></div>'+
+     '<label class="field mt3">모은 글자 보여주기</label>'+
+     '<div class="row" id="tray-row">'+
+       '<button class="btn sm ghost tray-b" data-v="1">아래에 모아서 보여주기</button>'+
+       '<button class="btn sm ghost tray-b" data-v="0">판에서만 찾기 (더 어려움)</button>'+
+     '</div>'+
+     '<label class="field mt3">모둠 수</label>'+
+     '<div class="row" id="team-row">'+[1,2,3,4].map(function(n){
+       return '<button class="btn sm ghost team-b" data-n="'+n+'">'+(n===1?"다 함께":n+"모둠")+'</button>'}).join("")+'</div>'+
+   '</div>'+
+   '<div class="panel mt2">'+
+     '<div class="between"><h3>문제와 정답</h3><span class="small dim">한 줄이 한 판입니다</span></div>'+
+     '<p class="small dim mt1">왼쪽 칸의 글자가 판에 흩어집니다. 정답 칸을 비우면 문제 문장 자체를 알아맞히는 놀이가 됩니다. 정답을 여러 개 허용하려면 쉼표로 나눠 적으세요.</p>'+
+     '<div id="rows" class="mt2"></div>'+
+     '<div class="row mt1"><button class="btn sm ghost" id="addrow">문제 한 줄 더</button></div>'+
+   '</div>'+
+   '<div class="row mt3">'+
+     '<button class="btn lg" id="make">학생용 링크 만들기</button>'+
+     '<button class="btn lg ghost" id="try">내가 먼저 해 보기</button>'+
+   '</div>'+
+   '<div id="out"></div>';
+
+  document.getElementById("back").onclick=home;
+  document.getElementById("custom").oninput=paint;
+  document.getElementById("rows").addEventListener("input",lens);
+  document.getElementById("addrow").onclick=function(){T.rows++;makeRows();lens()};
+
+  bind("size-b","p",function(v){T.pairs=+v;paint();lens()});
+  bind("set-b","id",function(v){T.setId=v;paint()});
+  bind("team-b","n",function(v){T.teams=+v;paint()});
+  bind("tray-b","v",function(v){T.tray=+v;paint()});
+
+  makeRows();paint();lens();
+
+  document.getElementById("try").onclick=function(){var c=cfg();if(c)start(c,false)};
+  document.getElementById("make").onclick=function(){
+    var c=cfg();if(!c)return;
+    var url=location.origin+location.pathname+"#q="+enc(c);
+    document.getElementById("out").innerHTML=
+      '<div class="panel mt3"><h3>학생용 링크</h3>'+
+      '<p class="small dim mt1">이 주소를 연 학생은 게임 화면부터 시작합니다. 문제와 정답이 주소 안에 담기니, 주소를 뜯어보면 미리 알 수도 있다는 점만 기억해 주세요.</p>'+
+      '<textarea id="url" rows="4" class="mt2" readonly></textarea>'+
+      '<div class="row mt2"><button class="btn" id="copy">주소 복사</button>'+
+      '<button class="btn ghost" id="open">새 창에서 확인</button></div></div>';
+    var box=document.getElementById("url");box.value=url;
+    document.getElementById("copy").onclick=function(){
+      var b=this;box.select();box.setSelectionRange(0,99999);
+      try{navigator.clipboard.writeText(url)}catch(e){document.execCommand("copy")}
+      b.textContent="복사했습니다";
+    };
+    document.getElementById("open").onclick=function(){window.open(url,"_blank")};
+    document.getElementById("out").scrollIntoView({behavior:"smooth"});
+  };
+
+  function bind(cls,attr,fn){
+    Array.prototype.forEach.call(document.getElementsByClassName(cls),function(b){
+      b.onclick=function(){fn(b.dataset[attr])};
+    });
+  }
+  function mark(cls,attr,val){
+    Array.prototype.forEach.call(document.getElementsByClassName(cls),function(b){
+      b.classList.toggle("ghost",b.dataset[attr]!=String(val));
+    });
+  }
+  function makeRows(){
+    var box=document.getElementById("rows"),old=[],i;
+    Array.prototype.forEach.call(box.getElementsByClassName("srow"),function(r){
+      var ins=r.getElementsByTagName("input");old.push([ins[0].value,ins[1].value,ins[2].value]);
+    });
+    var h="";
+    for(i=0;i<T.rows;i++){
+      var q=old[i]?esc(old[i][0]):"",a=old[i]?esc(old[i][1]):"",hi=old[i]?esc(old[i][2]):"";
+      h+='<div class="srow"><div class="snum">'+(i+1)+'</div>'+
+         '<input type="text" placeholder="판에 흩어질 문제 '+(i+1)+'" value="'+q+'">'+
+         '<input type="text" placeholder="정답 (선택)" value="'+a+'" style="background:rgba(253,250,243,.85)">'+
+         '<input type="text" placeholder="힌트 (선택)" value="'+hi+'" style="background:rgba(253,250,243,.7)">'+
+         '<div class="slen">0자</div></div>';
+    }
+    box.innerHTML=h;
+  }
+  function lens(){
+    Array.prototype.forEach.call(document.getElementById("rows").getElementsByClassName("srow"),function(r){
+      var n=letters(r.getElementsByTagName("input")[0].value),tag=r.getElementsByClassName("slen")[0];
+      tag.textContent=n+"자";
+      tag.style.background=n===0?"rgba(253,250,243,.1)":(n>T.pairs?"var(--pink)":"var(--green)");
+      tag.style.color=n>0?"var(--ink)":"var(--paper)";
+    });
+  }
+  function paint(){
+    mark("size-b","p",T.pairs);mark("set-b","id",T.setId);
+    mark("team-b","n",T.teams);mark("tray-b","v",T.tray);
+    var cu=T.setId==="custom";
+    document.getElementById("custom").style.display=cu?"block":"none";
+    var pv=document.getElementById("preview"),msg=document.getElementById("custom-msg");
+    if(cu){
+      pv.textContent="";
+      var n=items().length;
+      msg.textContent=n+"개 입력됨 · "+T.pairs+"개가 필요합니다";
+      msg.style.color=n>=T.pairs?"var(--green)":"var(--pink)";
+    }else{
+      msg.textContent="";
+      pv.textContent=SETS.filter(function(s){return s.id===T.setId})[0].items.slice(0,T.pairs).join(" ");
+    }
+  }
+  function items(){
+    return document.getElementById("custom").value.split(/[\n,]/).map(function(s){return s.trim()}).filter(Boolean);
+  }
+  function cfg(){
+    var custom=items();
+    if(T.setId==="custom"&&custom.length<T.pairs){
+      alert("문양이 "+T.pairs+"개 필요합니다. 지금은 "+custom.length+"개만 입력되었습니다.");return null;
+    }
+    var list=[],tooLong=null;
+    Array.prototype.forEach.call(document.getElementById("rows").getElementsByClassName("srow"),function(r){
+      var ins=r.getElementsByTagName("input"),q=ins[0].value.trim();
+      if(!q)return;
+      if(letters(q)>T.pairs)tooLong=q;
+      list.push({q:q,a:ins[1].value.trim(),h:ins[2].value.trim()});
+    });
+    if(!list.length){alert("판에 흩어질 문제를 한 줄 이상 적어 주세요.");return null}
+    if(tooLong){
+      alert("“"+tooLong+"”은(는) "+letters(tooLong)+"자라서 "+T.pairs+"쌍인 판에 다 들어가지 않습니다.\n문장을 줄이거나 칸 수를 늘려 주세요.");
+      return null;
+    }
+    return{t:document.getElementById("title").value.trim()||"흩어진 글자 짝 맞추기",
+      p:T.pairs,s:T.setId,c:custom,g:T.teams,tray:T.tray,q:list};
+  }
+}
+
+/* ---------------- 게임판 ---------------- */
+function start(cfg,fromLink){
+  var setInfo=SETS.filter(function(s){return s.id===cfg.s})[0];
+  var kind=cfg.s==="custom"?"text":setInfo.kind;
+  var source=cfg.s==="custom"?cfg.c:setInfo.items;
+  var round=0,total=[],cards,letterAt,open=[],done=[],moves=0,time=0,turn=0,scores,lock=false,timer;
+  var glyphs,slotIdx,found,tries,solved,bonusGiven;
+
+  for(var i=0;i<(cfg.g||1);i++)total.push(0);
+
+  function answers(){
+    var a=cfg.q[round].a;
+    if(!a)return [cfg.q[round].q];
+    return a.split(",").map(function(s){return s.trim()}).filter(Boolean);
+  }
+
+  function deal(){
+    glyphs=chars(cfg.q[round].q);
+    slotIdx=[];glyphs.forEach(function(c,i){if(c.trim()!=="")slotIdx.push(i)});
+
+    var syms=source.slice(0,cfg.p),deck=[];
+    syms.forEach(function(sym,pid){deck.push({pid:pid,sym:sym});deck.push({pid:pid,sym:sym})});
+    cards=shuffle(deck);
+
+    var byPid={};
+    cards.forEach(function(c,i){(byPid[c.pid]=byPid[c.pid]||[]).push(i)});
+    var pids=shuffle(syms.map(function(_,i){return i}));
+    letterAt={};
+    shuffle(slotIdx).forEach(function(pos,i){
+      if(i>=pids.length)return;
+      var two=byPid[pids[i]];
+      letterAt[two[Math.floor(Math.random()*two.length)]]=pos;
+    });
+
+    open=[];done=[];found=[];moves=0;time=0;turn=0;
+    lock=false;tries=0;solved=false;bonusGiven=false;
+    scores=[];for(var i=0;i<(cfg.g||1);i++)scores.push(0);
+  }
+  deal();
+
+  var cols=cfg.p*2>=30?[6,5]:cfg.p*2>=24?[6,4]:cfg.p*2>=20?[5,4]:[4,3];
+
+  app.innerHTML=
+   '<div class="between">'+
+     '<div><h2>'+esc(cfg.t)+'</h2><p class="small dim" id="stat"></p></div>'+
+     '<div class="row"><button class="btn sm ghost" id="again">다시 섞기</button>'+
+     (fromLink?"":'<button class="btn sm ghost" id="exit">나가기</button>')+'</div>'+
+   '</div>'+
+   '<div class="panel mt2" style="padding:16px">'+
+     '<div class="between"><div class="small dim" id="hint"></div>'+
+     '<div class="row"><button class="btn sm ghost" id="mix" style="display:'+(cfg.tray?"block":"none")+'">글자 섞기</button>'+
+     '<button class="btn sm ghost" id="giveup">정답 보기</button></div></div>'+
+     '<div class="tray" id="tray"></div>'+
+     '<div class="answer-row"><input type="text" id="ans" placeholder="정답을 입력하세요" autocomplete="off">'+
+     '<button class="btn" id="check">정답 확인</button></div>'+
+     '<div class="msg" id="msg"></div>'+
+   '</div>'+
+   '<div class="row mt2" id="teams"></div>'+
+   '<div class="board" id="board" style="--c:'+cols[0]+';--c-sm:'+cols[1]+'"></div>'+
+   '<div id="end"></div>';
+
+  var board=document.getElementById("board"),ansEl=document.getElementById("ans"),msgEl=document.getElementById("msg");
+
+  document.getElementById("again").onclick=function(){restart()};
+  if(!fromLink)document.getElementById("exit").onclick=function(){clearInterval(timer);home()};
+  document.getElementById("check").onclick=check;
+  ansEl.onkeydown=function(e){if(e.key==="Enter")check()};
+  document.getElementById("mix").onclick=function(){found=shuffle(found);tray()};
+  document.getElementById("giveup").onclick=function(){
+    if(solved)return;
+    if(!confirm("정답을 공개하고 이 판을 끝낼까요?"))return;
+    solved=true;found=slotIdx.slice();tray();finish(false);
+  };
+
+  function restart(){
+    deal();render();document.getElementById("end").innerHTML="";
+    msgEl.textContent="";ansEl.value="";ansEl.disabled=false;
+    clearInterval(timer);timer=setInterval(tick,1000);
+  }
+
+  function render(){
+    board.innerHTML=cards.map(function(c,i){
+      return '<button class="card" data-i="'+i+'" aria-label="카드 '+(i+1)+'">'+
+        '<div class="inner"><div class="face back" style="background:'+HUES[i%HUES.length]+'">'+(i+1)+'</div>'+
+        '<div class="face front"><span class="'+(kind==="emoji"?"sym-emoji":"sym-text")+'">'+esc(c.sym)+'</span></div>'+
+        '</div></button>';
+    }).join("");
+    Array.prototype.forEach.call(board.children,function(el){
+      el.onclick=function(){flip(+el.dataset.i)};
+    });
+    var h=cfg.q[round].h;
+    document.getElementById("hint").textContent=
+      (cfg.q.length>1?(round+1)+"번째 문제 · ":"")+"흩어질 글자 "+slotIdx.length+"자"+(h?" · 힌트: "+h:"");
+    tray();teams();stat();
+  }
+
+  function tray(){
+    var box=document.getElementById("tray");
+    if(!cfg.tray){
+      box.innerHTML='<span class="empty">모은 글자는 판 위에서 직접 찾아 읽으세요.</span>';return;
+    }
+    box.innerHTML=found.length
+      ? found.map(function(i){return '<span class="chip">'+esc(glyphs[i])+'</span>'}).join("")
+      : '<span class="empty">짝을 맞히면 글자가 여기에 모입니다.</span>';
+  }
+
+  function stat(){
+    document.getElementById("stat").textContent=
+      done.length+"/"+cfg.p+"쌍 · 글자 "+found.length+"/"+slotIdx.length+
+      " · "+moves+"번 시도 · 정답 "+tries+"번 · "+fmt(time);
+  }
+  function teams(){
+    var box=document.getElementById("teams");
+    if((cfg.g||1)<2){box.innerHTML="";return}
+    box.innerHTML=scores.map(function(s,i){
+      return '<div class="teamchip'+(i===turn?" on":"")+'">'+(i+1)+'모둠 '+s+'점'+
+        (total[i]?" (누적 "+total[i]+")":"")+(i===turn&&!solved&&done.length<cfg.p?" · 차례":"")+'</div>';
+    }).join("");
+  }
+
+  function showLetter(idx){
+    var el=board.children[idx],front=el.getElementsByClassName("front")[0];
+    if(letterAt[idx]===undefined){el.classList.add("blank");front.innerHTML='<span class="ch">·</span>'}
+    else{el.classList.add("letter");front.innerHTML='<span class="ch">'+esc(glyphs[letterAt[idx]])+'</span>'}
+  }
+
+  function flip(i){
+    if(lock||solved)return;
+    if(open.indexOf(i)>-1||done.indexOf(cards[i].pid)>-1)return;
+    open.push(i);board.children[i].classList.add("up");
+    if(open.length<2)return;
+    moves++;stat();
+    var a=open[0],b=open[1];
+    lock=true;
+    if(cards[a].pid===cards[b].pid){
+      var pid=cards[a].pid;
+      setTimeout(function(){
+        done.push(pid);open=[];
+        scores[turn]++;
+        [a,b].forEach(function(x){
+          if(letterAt[x]!==undefined)found.push(letterAt[x]);
+          showLetter(x);
+        });
+        tray();teams();stat();lock=false;
+      },520);
+    }else{
+      setTimeout(function(){
+        board.children[a].classList.remove("up");
+        board.children[b].classList.remove("up");
+        open=[];
+        if((cfg.g||1)>1){turn=(turn+1)%cfg.g;teams()}
+        lock=false;
+      },900);
+    }
+  }
+
+  function check(){
+    if(solved)return;
+    var v=ansEl.value.trim();
+    if(!v)return;
+    tries++;stat();
+    var ok=answers().some(function(a){return norm(a)===norm(v)});
+    if(ok){solved=true;found=slotIdx.slice();tray();finish(true)}
+    else{
+      ansEl.classList.remove("shake");void ansEl.offsetWidth;ansEl.classList.add("shake");
+      msgEl.style.color="var(--pink)";
+      msgEl.textContent=tries>=3&&cfg.q[round].h
+        ? "아직 아니에요. 힌트: "+cfg.q[round].h
+        : "아직 아니에요. 글자를 더 모아 보세요.";
+    }
+  }
+
+  function finish(correct){
+    clearInterval(timer);
+    ansEl.disabled=true;msgEl.textContent="";
+    scores.forEach(function(s,i){total[i]+=s});
+    var more=round<cfg.q.length-1;
+    var teamAsk=(cfg.g||1)>1&&correct
+      ? '<div class="mt2"><div class="small" style="font-weight:900;opacity:.65">정답을 맞힌 모둠에 3점</div>'+
+        '<div class="row mt1" style="justify-content:center" id="bonus">'+
+        scores.map(function(_,i){return '<button class="btn sm" data-i="'+i+'">'+(i+1)+'모둠</button>'}).join("")+'</div></div>'
+      : "";
+    document.getElementById("end").innerHTML=
+      '<div class="banner">'+
+      '<div class="small" style="font-weight:900;opacity:.6">'+(correct?"정답입니다":"이번 판의 문제는")+'</div>'+
+      '<div style="font-size:clamp(1.2rem,4.5vw,1.8rem);font-weight:900;margin-top:6px">'+esc(cfg.q[round].q)+'</div>'+
+      (cfg.q[round].a?'<div style="font-size:clamp(1.4rem,5vw,2.1rem);font-weight:900;margin-top:4px">→ '+esc(cfg.q[round].a)+'</div>':"")+
+      '<p class="mt1" style="font-weight:700;opacity:.75">'+moves+'번 시도 · 글자 '+
+        (found.length===slotIdx.length?slotIdx.length:found.length)+'/'+slotIdx.length+' · '+fmt(time)+'</p>'+
+      teamAsk+
+      '<div class="row mt2" style="justify-content:center">'+
+      (more?'<button class="btn lime" id="next">다음 문제</button>':"")+
+      '<button class="btn" id="more">이 문제 다시</button></div></div>';
+    if((cfg.g||1)>1&&correct){
+      Array.prototype.forEach.call(document.getElementById("bonus").children,function(b){
+        b.onclick=function(){
+          if(bonusGiven)return;
+          bonusGiven=true;total[+b.dataset.i]+=3;teams();
+          b.textContent=b.textContent+" +3";
+        };
+      });
+    }
+    if(more)document.getElementById("next").onclick=function(){round++;restart()};
+    document.getElementById("more").onclick=function(){restart()};
+    document.getElementById("end").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  function tick(){if(!solved){time++;stat()}}
+
+  render();
+  timer=setInterval(tick,1000);
+}
+
+/* ---------------- 시작 ---------------- */
+(function(){
+  var h=location.hash||"";
+  if(h.indexOf("#q=")===0){
+    try{start(dec(h.slice(3)),true);return}
+    catch(e){
+      app.innerHTML='<div class="panel mt4"><h3>주소를 읽지 못했습니다</h3>'+
+        '<p class="small dim mt1">주소가 중간에 잘렸을 수 있습니다. 선생님께 링크를 다시 받아 주세요.</p></div>';
+      return;
+    }
+  }
+  home();
+})();
+</script>
+</body>
+</html>
