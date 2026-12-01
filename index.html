@@ -64,13 +64,13 @@
 
   .board{display:grid;gap:8px;margin-top:20px;grid-template-columns:repeat(var(--c-sm),minmax(0,1fr))}
   @media(min-width:640px){.board{gap:12px;grid-template-columns:repeat(var(--c),minmax(0,1fr))}}
-  .card{aspect-ratio:1/1;perspective:900px;width:100%}
+  .card{aspect-ratio:1/1;perspective:900px;width:100%;container-type:inline-size}
   .card .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;
                transition:transform .5s cubic-bezier(.4,.2,.2,1)}
   .card.up .inner{transform:rotateY(180deg)}
   .card .face{position:absolute;inset:0;border-radius:16px;display:flex;align-items:center;
               justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-  .card .back{color:rgba(15,39,36,.45);font-weight:900;font-size:1.4rem;
+  .card .back{color:rgba(15,39,36,.7);font-weight:900;font-size:58cqw;line-height:1;
               box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
   .card .front{transform:rotateY(180deg);background:var(--paper);color:var(--ink);
                border:3px solid transparent;padding:4px;text-align:center}
